@@ -209,6 +209,9 @@ reports one.
 
 ## How to read the rest
 
+[Start here](/start) is the route for a first project. It gives the smallest configuration, and it maps
+common questions to the rules that answer them.
+
 [A real backend service reviewed against Coral](/examples/backend-review) is the shortest route to seeing
 the rules applied before reading them. It covers what the service already did right, the problems the
 rules surfaced, a `[BUCKET-1]` violation whose fix needs a human decision, and where following Coral
@@ -239,7 +242,8 @@ Every rule carries an ID like `[DUP-2]` and exactly one
 it in principle, and no Coral tool is promised. `[review]` means it needs a person's judgment. `[guide]`
 means it is rationale rather than a pass/fail gate.
 
-On this site each citation links to its definition. The build fails if a citation has no definition, if a
+On this site each citation links to its definition, and shows the rule's one-line statement on hover. The
+build fails if a citation has no definition, if a
 rule has no class, or if a published ID disappears. The documents' internal consistency is checked rather
 than trusted.
 

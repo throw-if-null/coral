@@ -12,6 +12,7 @@ import {
   LOCK_FILE,
   SYSTEM_SPINE,
   checkContractScopes,
+  extractStatements,
   isNormative,
   loadRuleModel,
   parseLock,
@@ -31,7 +32,9 @@ import {
 // The docs cite stable rule IDs like [SCOPE-3], [CHAN-1]. This makes every rule
 // *definition* a deep-link target (#SCOPE-3) and turns every *reference* into a
 // link to the page that defines it — operationalizing the citation system on the
-// web. Parsing lives in ../scripts/rules.mjs so the lockfile writer shares it.
+// web. Each reference link carries the rule's one-line statement as hover text, so a
+// reader does not have to follow the link to learn what an ID means. Parsing lives in
+// ../scripts/rules.mjs so the lockfile writer shares it.
 //
 // Eleven gates run here, each guarding a claim the documents make about themselves:
 //   1. every rule definition carries exactly one enforcement class
@@ -390,6 +393,10 @@ if (problems.length) {
   console.warn(`\n[coral] ${msg}\n`)
 }
 
+const statements = extractStatements(SRC, rules)
+// A `title` attribute renders as plain text, so the statement's Markdown is removed.
+const plainText = (s) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/`/g, '')
+
 function ruleIdPlugin(md) {
   // Pass 1: mark code-spans that hold a rule ID, flagging the one that *leads* its
   // block as the definition. "Leads" = first ID code-span preceded only by opening
@@ -446,12 +453,14 @@ function ruleIdPlugin(md) {
       }
     }
     if (!defPage) return label // unknown id: leave as plain code
+    const statement = statements.get(id)
+    const title = statement ? ` title="${md.utils.escapeHtml(plainText(statement))}"` : ''
     const href = defPage === cur
       ? `#${id}`
       // .html (matching VitePress's own links) so a hard-loaded cross-page deep link
       // hits a real static file on any host — not just an in-app SPA click.
       : `${BASE}${defPage.replace(/\.md$/, '.html')}#${id}`
-    return `<a class="rule-ref" href="${href}">${label}</a>`
+    return `<a class="rule-ref" href="${href}"${title}>${label}</a>`
   }
 }
 
@@ -484,6 +493,7 @@ export default withMermaid(defineConfig({
     search: { provider: 'local' },
     outline: { level: [2, 3] },
     nav: [
+      { text: 'Start here', link: '/start' },
       { text: 'Conventions', link: '/CONVENTIONS' },
       { text: 'App', link: '/ARCHITECTURE' },
       { text: 'Production baseline', link: '/PRODUCTION' },
@@ -496,6 +506,7 @@ export default withMermaid(defineConfig({
     // would make the production baseline read as another name for Coral, which the ownership
     // layers say it is not.
     sidebar: [
+      { text: 'Start here', link: '/start' },
       {
         text: 'Coral core — applies to every Coral codebase',
         collapsed: false,
