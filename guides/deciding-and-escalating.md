@@ -13,8 +13,8 @@ An agent that implements against Coral makes decisions continuously. Most are it
 verification before it decides. Some belong to a human. This document gives:
 
 - the test that sorts a decision into one of three classes
-- what the agent reads before it asks
-- the record an agent writes when it asks
+- what the agent reads before it escalates
+- the record an agent writes when it escalates
 - where a human decision is recorded, so a later session does not reopen it
 - the classification a review applies to each escalation afterwards
 
@@ -23,7 +23,7 @@ verification before it decides. Some belong to a human. This document gives:
 | Class | Test | What the agent does |
 |---|---|---|
 | **Agent-owned** | All of: local to one slice, reversible by reverting the commit, covered by the slice's behavior tests | Decides. Records nothing beyond the commit. |
-| **Constrained** | Touches a boundary, a published surface, a declared invariant, or an error model | Verifies against the contract and the behavior tests. Decides if they permit it. Otherwise asks. |
+| **Constrained** | Touches a boundary, a published surface, a declared invariant, or an error model | Verifies against the contract and the behavior tests. Decides if they permit it. Flags if they permit more than one option and nothing settles the choice. Otherwise asks. |
 | **Human-owned** | Consequential, disputed, or irreversible | Asks. |
 
 A decision is agent-owned only if every item of its test holds. A decision that fails one item moves to
@@ -69,8 +69,9 @@ The agent verifies before it decides, in this order:
 3. The behavior tests of every slice that exercises the surface.
 
 If all three permit the change, the agent decides, and the commit message names what it verified. If
-they permit it and the choice between permitted options is still ambiguous, `[AGENT-2]` applies. If a
-rule's letter and its intent diverge on the case at hand, `[AGENT-3]` applies, and it also ends in
+they permit it and the choice between permitted options is still ambiguous, `[AGENT-2]` applies: the agent
+takes the reversible option and flags the decision with an [escalation record](#the-escalation-record).
+If a rule's letter and its intent diverge on the case at hand, `[AGENT-3]` applies, and it also ends in
 `[AGENT-2]`. If any of the three forbids the change, or is silent on it and the change would alter what
 a caller can observe, the decision is human-owned.
 
@@ -92,7 +93,7 @@ The agent asks. Work that does not depend on the answer continues. Work that doe
 
 ## Settled decisions
 
-Before it asks, an agent reads what the project has already decided. `[AGENT-5]` requires `CORAL.md`.
+Before it escalates, an agent reads what the project has already decided. `[AGENT-5]` requires `CORAL.md`.
 This protocol adds the decision log. A recorded decision is settled: the agent applies it, cites the entry
 in the commit message, and does not ask again. An escalation whose answer was recorded is classified
 avoidable in review.
@@ -107,18 +108,24 @@ Read, in order:
 
 ## The escalation record
 
-When it asks, the agent writes one record per decision, on the surface where the project reviews: the
-pull request, the task, or the session. A `REVIEW:` note per `[AGENT-2]` points to the record. It does not
+An agent escalates in one of two ways. It **asks** when the decision is human-owned: work that depends on
+the answer waits. It **flags** when a constrained decision has more than one permitted option and nothing
+settles the choice (`[AGENT-2]`): it takes the reversible option, and work continues.
+
+For each escalation, the agent writes one record, on the surface where the project reviews: the pull
+request, the task, or the session. A `REVIEW:` note per `[AGENT-2]` points to the record. It does not
 replace it.
 
 | Field | Content |
 |---|---|
+| **Kind** | `asked` or `flagged`. A `flagged` record names the option the agent took. |
 | **Needs deciding** | One question, answerable in a sentence. The class, and the test item that put the decision there. |
 | **Options** | Each option the agent sees, with its consequence for the surface, the tests, and reversibility. "Do nothing" is an option. |
 | **Verified** | What the agent read and ran before asking: the contract entries, the `CORAL.md` entries, the decision-log entries, and the tests, each with its result. An empty field marks the escalation avoidable until shown otherwise. |
 | **Recommendation** | The one option the agent would take, and why. |
 
-A reviewer answers by naming an option, and records the answer as the next section says.
+A reviewer answers by naming an option, and records the answer as the next section says. For a `flagged`
+record, the reviewer confirms the option the agent took or names another.
 
 ## Where a human decision is recorded
 
@@ -139,14 +146,15 @@ decision. A reversed decision gets a new entry that names the one it supersedes.
 | **Date** | When it was decided. |
 | **Decision** | What was decided, stated so an agent can apply it without the discussion. |
 | **Reason** | Why this option, and what was rejected. |
+| **Raised by** | `agent`, with a reference to the escalation record that raised the question, or `human`, when a person raised it. |
 | **Decided by** | The person. A later session needs someone to ask. |
 | **Revisit when** | The condition under which the decision is reopened. A condition, not a date, as for a `CORAL.md` exception. |
 
 Example entry:
 
-| Date | Decision | Reason | Decided by | Revisit when |
-|---|---|---|---|---|
-| 2026-10-20 | HTTP calls to providers use the standard library client. No third-party HTTP client. | One client to configure for timeouts and tracing. No provider needs more. | J. Doe | A provider requires a protocol the standard client does not speak. |
+| Date | Decision | Reason | Raised by | Decided by | Revisit when |
+|---|---|---|---|---|---|
+| 2026-10-20 | HTTP calls to providers use the standard library client. No third-party HTTP client. | One client to configure for timeouts and tracing. No provider needs more. | agent, pull request 14 | J. Doe | A provider requires a protocol the standard client does not speak. |
 
 ## Worked examples
 
@@ -210,12 +218,13 @@ decision on the surface it covers, and gives each one of three classifications.
 
 | Classification | Meaning | What it says about the loop |
 |---|---|---|
-| **Warranted** | The test put the decision in a class the agent could not decide alone, and the answer was not recorded anywhere the agent is required to read. | The protocol worked. The answer is recorded now, so the next session does not ask. |
+| **Warranted** | The agent could not settle the decision alone: the test made it human-owned, or the verification left more than one permitted option. The answer was not recorded anywhere the agent is required to read. | The protocol worked. The answer is recorded now, so the next session does not ask. |
 | **Avoidable** | The answer was in the contract, the tests, `CORAL.md`, or the decision log. | Either the agent did not read what `[AGENT-5]` and this protocol require, or the record was not findable. The review says which. |
 | **Missed** | A constrained or human-owned decision was made silently. | The most serious finding. It is found in the diff, not in a record. |
 
 The count of escalations is not a score. Three warranted escalations in one slice are the protocol
 working. Zero escalations in a change that moved a published contract hide a missed one. A review reports
-the classification of each escalation and the cause of each avoidable and each missed one. Escalations
-that are mostly avoidable [count against Coral's claim](/#what-coral-claims-and-how-it-is-judged). So
-does a missed escalation that broke a behavior contract.
+the kind and the classification of each escalation, and the cause of each avoidable and each missed one.
+Escalations that are mostly avoidable
+[count against Coral's claim](/#what-coral-claims-and-how-it-is-judged). So does a missed escalation that
+broke a behavior contract.
