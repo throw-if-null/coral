@@ -358,20 +358,42 @@ A release takes two maintainer decisions: which version to release and when, and
 release PR. Merging the release PR approves publication. Ordinary merges never create a version, a tag,
 or a release.
 
-1. Merge changes into `main` through pull requests. Each one records its changes under `## Unreleased`
-   in `CHANGELOG.md`. Keep the section's first paragraph a summary of the batch and its compatibility.
-   It becomes the first paragraph of the release notes and the tag message.
-2. Run the **prepare release** workflow with the version, from the Actions tab or with
+### Record a change
+
+Changes merge into `main` through pull requests. Each one records its changes under `## Unreleased` in
+`CHANGELOG.md`, and selects no version. Keep the section's first paragraph a summary of the batch and
+its compatibility. It becomes the first paragraph of the release notes and the tag message.
+
+The first entry after a release changes the
+[working version](./CONVENTIONS.md#two-versions-released-and-working) from the released version to a
+development identity, such as `0.11.0+unreleased`. The adherence records in this repository target the
+working version, so the pull request that adds the first entry also makes these changes. `npm test`
+fails without them.
+
+1. Set `targets:` to the development identity in `CONVENTIONS.md`, `templates/CORAL.md`, and
+   `examples/go-api-slice/CORAL.md`.
+2. Regenerate the example contract: `npm run contract:generate -- --project examples/go-api-slice`.
+
+A later pull request adds its entry and changes no target.
+
+To select the version before the cut, name it in the heading: `## Unreleased — 0.12.0`. The working
+version is then `0.12.0`, and the adherence records target `0.12.0`.
+
+### Cut a release
+
+1. Run the **prepare release** workflow with the version, from the Actions tab or with
    `gh workflow run prepare-release.yml -f version=0.12.0`. The version is the next patch, minor, or
    major version, or the version that the Unreleased heading names. A patch states that no rule changed,
    so it is refused when `rules.lock` or `rules.md` changed since the last release. The workflow opens
-   the PR `Cut 0.12.0` from the branch `release/0.12.0`. The PR body states the version decision and
-   the rule surface changes, followed by the release notes.
-3. Review the release PR, and merge it. To correct it first, push to its branch. When `main` changes,
+   the PR `Cut 0.12.0` from the branch `release/0.12.0`. The PR writes every version change: `VERSION`,
+   the package files, the changelog heading, the "Written against" markers, the protocol URLs, the
+   `targets:` lines, and the example contract. The PR body states the version decision and the rule
+   surface changes, followed by the release notes.
+2. Review the release PR, and merge it. To correct it first, push to its branch. When `main` changes,
    the PR must be updated and pass CI again before it can merge. An update that brings changes the
    release section does not record fails CI: close the PR, delete its branch, and prepare the release
    again.
-4. The **release** workflow tags the merge commit v0.12.0 and publishes the GitHub Release. The run
+3. The **release** workflow tags the merge commit v0.12.0 and publishes the GitHub Release. The run
    summary shows the release URL.
 
 ```mermaid
