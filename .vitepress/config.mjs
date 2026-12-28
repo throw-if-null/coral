@@ -25,6 +25,7 @@ import {
   ADHERENCE_FILE,
   resolveAdherence,
 } from '../scripts/applicability.mjs'
+import { indexTokenizer, ruleEntriesHtml, ruleSearchOptions } from '../scripts/rule-search.mjs'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Rule-ID registry, deep-link plugin, and the doc-integrity gates.
@@ -464,6 +465,21 @@ function ruleIdPlugin(md) {
   }
 }
 
+// Replaces VitePress's default render for the search index, so it also has to honor
+// `search: false` in a page's frontmatter.
+function renderForSearch(src, env, md) {
+  const html = md.render(src, env)
+  if (env.frontmatter?.search === false) return ''
+  const entries = (defsByFile.get(env.relativePath) ?? []).map(({ id }) => ({
+    id,
+    statement: md.utils.escapeHtml(plainText(statements.get(id) ?? '')),
+  }))
+  // VitePress reads the first in-page link of a heading as the heading's own anchor, so a
+  // rule link in a heading would give the section the rule's anchor.
+  const unlinked = html.replace(/<a [^>]*class="rule-(?:def|ref)"[^>]*>(.*?)<\/a>/g, '$1')
+  return unlinked + ruleEntriesHtml(entries)
+}
+
 export default withMermaid(defineConfig({
   title: 'Coral Architecture',
   description: 'A fractal, capability-first architecture — agents write, humans review.',
@@ -490,7 +506,16 @@ export default withMermaid(defineConfig({
   },
   themeConfig: {
     logo: '/logo.png',
-    search: { provider: 'local' },
+    search: {
+      provider: 'local',
+      options: {
+        _render: renderForSearch,
+        miniSearch: {
+          options: { tokenize: indexTokenizer((id) => registry.has(id)) },
+          searchOptions: ruleSearchOptions,
+        },
+      },
+    },
     outline: { level: [2, 3] },
     nav: [
       { text: 'Start here', link: '/start' },
