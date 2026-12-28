@@ -145,7 +145,7 @@ type body struct {
 // ErrorHandler renders every error a handler returns as {category, code, message}. The
 // root registers it as the app's one error handler, and nothing else renders.
 func ErrorHandler(log *slog.Logger) fiber.ErrorHandler {
-	return func(c *fiber.Ctx, err error) error {
+	return func(c fiber.Ctx, err error) error {
 		var e *Error
 		if !errors.As(err, &e) {
 			// Fiber raises its own errors for an unmatched route or method. No slice raised
@@ -195,12 +195,12 @@ func TenantID(ctx context.Context) (uuid.UUID, bool) {
 // Authenticate is the middleware the root registers before every route. A request without
 // a well-formed tenant header is unauthenticated and is rejected here with 401 and a
 // minimal body, outside the error model: no slice raised it.
-func Authenticate(c *fiber.Ctx) error {
+func Authenticate(c fiber.Ctx) error {
 	id, err := uuid.Parse(c.Get(Header))
 	if err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": "unauthenticated"})
 	}
-	c.SetUserContext(WithTenant(c.UserContext(), id))
+	c.SetContext(WithTenant(c.Context(), id))
 	return c.Next()
 }
 ```
@@ -292,8 +292,8 @@ type getResponse struct {
 
 // getHandler is the HTTP edge of get. A failure is returned for the root to render.
 func getHandler(s Store) fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		tenantID, ok := reqctx.TenantID(c.UserContext())
+	return func(c fiber.Ctx) error {
+		tenantID, ok := reqctx.TenantID(c.Context())
 		if !ok {
 			// reqctx.Authenticate guarantees a tenant. Its absence is a wiring defect.
 			return errs.Wrap("document_no_tenant", errors.New("no tenant on the request context"))
@@ -302,7 +302,7 @@ func getHandler(s Store) fiber.Handler {
 		if err != nil {
 			return errs.New(errs.Invalid, "document_bad_id", "invalid document id")
 		}
-		doc, err := Get(c.UserContext(), s, tenantID, id)
+		doc, err := Get(c.Context(), s, tenantID, id)
 		if err != nil {
 			return err
 		}

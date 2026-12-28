@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
 	"github.com/throw-if-null/coral/examples/go-api-slice/internal/errs"
@@ -32,8 +32,8 @@ type getResponse struct {
 
 // getHandler is the HTTP edge of get. A failure is returned for the root to render.
 func getHandler(s Store) fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		tenantID, ok := reqctx.TenantID(c.UserContext())
+	return func(c fiber.Ctx) error {
+		tenantID, ok := reqctx.TenantID(c.Context())
 		if !ok {
 			// reqctx.Authenticate guarantees a tenant. Its absence is a wiring defect.
 			return errs.Wrap("document_no_tenant", errors.New("no tenant on the request context"))
@@ -42,7 +42,7 @@ func getHandler(s Store) fiber.Handler {
 		if err != nil {
 			return errs.New(errs.Invalid, "document_bad_id", "invalid document id")
 		}
-		doc, err := Get(c.UserContext(), s, tenantID, id)
+		doc, err := Get(c.Context(), s, tenantID, id)
 		if err != nil {
 			return err
 		}

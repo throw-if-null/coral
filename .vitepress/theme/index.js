@@ -35,7 +35,8 @@ function setupMermaidZoom() {
   document.addEventListener('click', (e) => {
     const t = e.target
     if (!(t instanceof Element) || t.closest('.coral-zoom-overlay')) return
-    const box = t.closest('.mermaid')
+    // Mermaid's <svg> also has the class `mermaid`; the div is the plugin's wrapper.
+    const box = t.closest('div.mermaid')
     const svg = box && box.querySelector('svg')
     if (!svg) return
     const clone = svg.cloneNode(true)

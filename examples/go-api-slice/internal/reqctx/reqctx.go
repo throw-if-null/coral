@@ -4,7 +4,7 @@ package reqctx
 import (
 	"context"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 )
 
@@ -30,11 +30,11 @@ func TenantID(ctx context.Context) (uuid.UUID, bool) {
 // Authenticate is the middleware the root registers before every route. A request without
 // a well-formed tenant header is unauthenticated and is rejected here with 401 and a
 // minimal body, outside the error model: no slice raised it.
-func Authenticate(c *fiber.Ctx) error {
+func Authenticate(c fiber.Ctx) error {
 	id, err := uuid.Parse(c.Get(Header))
 	if err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": "unauthenticated"})
 	}
-	c.SetUserContext(WithTenant(c.UserContext(), id))
+	c.SetContext(WithTenant(c.Context(), id))
 	return c.Next()
 }

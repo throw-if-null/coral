@@ -542,11 +542,17 @@ publishes `.vitepress/dist`. Cloudflare authenticates the repository through the
 Cloudflare API token or account ID belongs in this repository**.
 
 `.node-version` pins the Node major used by local builds, by the CI `docs` job, and by Cloudflare builds.
-A change to Cloudflare's default Node version therefore cannot silently change the build. `npm audit`
-reports advisories against
-Vite 5 and esbuild, which concern the dev server only and are accepted until VitePress 2 is stable, and
-against KaTeX, which is accepted until a `vitepress-plugin-mermaid` release allows mermaid 12.
-`.github/dependabot.yml` keeps mermaid on 11 for that reason.
+A change to Cloudflare's default Node version therefore cannot silently change the build.
+
+`overrides` in `package.json` installs two versions outside the ranges that the dependents declare, because
+the versions inside those ranges have open security advisories:
+
+- **Vite 6.** VitePress 1 declares Vite 5. Remove the override when the site moves to VitePress 2.
+- **The mermaid version in `devDependencies`.** `vitepress-plugin-mermaid` 2.0.17 declares mermaid 10 or 11.
+  Remove the override when a plugin release allows the installed version.
+
+The build does not render diagrams. After an update of Vite, VitePress, or mermaid, open a page with a
+diagram in a browser, and click the diagram to check the zoom view.
 
 ### One-time Cloudflare setup
 
