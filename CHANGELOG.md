@@ -44,6 +44,17 @@ adopts.
 
 ## Unreleased
 
+**The decision and escalation protocol records a flagged decision and names who raised a decision.
+Patch-level: `guides/deciding-and-escalating.md` defines no rule. No rule was added, tightened, loosened,
+or retired, and no ID or enforcement class moved.**
+
+An escalation is asked or flagged. The agent asks when a decision is human-owned. It flags under
+`[AGENT-2]` when a constrained decision has more than one permitted option, and the protocol now states
+that a flagged decision gets an escalation record. The record gains a **Kind** field, `asked` or
+`flagged`. The project decision log gains a **Raised by** field: `agent` with a reference to the
+escalation record, or `human`. A review reports the kind of each escalation with its classification.
+`rules.lock` and `rules.md` are unchanged.
+
 ## 0.11.0 — 2026-11-21
 
 **Dependency wiring is deterministic, unambiguous, and verified.** One kernel rule is **tightened**,
