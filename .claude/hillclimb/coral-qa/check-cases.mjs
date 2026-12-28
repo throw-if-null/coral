@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { LOCK_FILE, parseLock } from '../../../scripts/rules.mjs'
+import { coralVersion } from '../../../scripts/version.mjs'
 
 const HERE = import.meta.dirname
 const ROOT = path.resolve(HERE, '../../..')
@@ -202,8 +203,7 @@ if (reviewFlag !== -1) {
     console.error('[check-cases] --review needs an output path')
     process.exit(1)
   }
-  const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim()
-  fs.writeFileSync(target, renderReview(cases, version))
+  fs.writeFileSync(target, renderReview(cases, coralVersion(ROOT).working))
   console.log(`[check-cases] wrote ${target}`)
 }
 console.log('[check-cases] ok')

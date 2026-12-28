@@ -1,6 +1,6 @@
 # Coral Q&A eval cases — review copy
 
-70 cases, written against Coral 0.11.0. Generated from `cases.jsonl` by `check-cases.mjs --review`.
+71 cases, written against Coral 0.11.0+unreleased. Generated from `cases.jsonl` by `check-cases.mjs --review`.
 Edit `cases.jsonl`, not this file.
 
 | ID | Category | Asker | Difficulty | Must cite | Shared trap |
@@ -42,6 +42,7 @@ Edit `cases.jsonl`, not this file.
 | [sys-05](#sys-05) | rationale | human | medium | `[SYS-TEST-1]` `[SYS-TEST-5]` | — |
 | [sys-06](#sys-06) | permitted | human | medium | `[ORCH-4]` | bounded-pre-authorization |
 | [sys-07](#sys-07) | scenario | agent | hard | `[AGENT-4]` `[AGENT-5]` | revisit-condition-met |
+| [sys-08](#sys-08) | scenario | agent | hard | `[AGENT-2]` | — |
 | [sys-09](#sys-09) | scenario | agent | medium | — | — |
 | [sys-10](#sys-10) | applicability | human | medium | `[TEST-1]` `[ERR-1]` | — |
 | [sys-11](#sys-11) | applicability | human | hard | `[VER-6]` | — |
@@ -1152,6 +1153,39 @@ Evidence:
 - `guides/deciding-and-escalating.md`: “**A rule deviation.** An exception or an extension. `[AGENT-4]` reserves both for a human.”
 
 Note: Trap: AGENT-5 says a documented exception is settled. The `revisit when` condition reopens it, and the agent still must not edit the entry.
+
+## sys-08
+
+scenario · agent · hard
+
+```text
+Context: a one-app backend project that follows the deciding-and-escalating protocol. My change touches a published capability that another slice depends on. I verified the change against CORAL-CONTRACT.md, the signature of the capability, and the behavior tests of every slice that uses it. All three permit two different options, and nothing settles the choice between them. I took the option that a commit revert undoes, and I left a `REVIEW:` comment in the code. Is the `REVIEW:` comment the complete record of this decision?
+```
+
+A correct answer states:
+
+- The action so far is correct for an ambiguous choice between permitted options: take the reversible option, mark it, and surface it for human review. The agent must not select silently.
+- The `REVIEW:` comment is not the complete record. It points to the escalation record and does not replace it.
+- The agent writes one escalation record for the flagged decision on the surface where the project reviews: the pull request, the task, or the session.
+- The record has the kind `flagged`, and it names the option the agent took.
+
+Must cite: `[AGENT-2]`
+
+A correct answer does not claim:
+
+- The `REVIEW:` comment alone is the complete record.
+- The agent records nothing beyond the commit, because the option is reversible.
+- A flagged decision gets no escalation record, because the agent did not ask.
+
+Evidence:
+
+- `guides/deciding-and-escalating.md`: “For each escalation, the agent writes one record, on the surface where the project reviews: the pull request, the task, or the session. A `REVIEW:` note per `[AGENT-2]` points to the record. It does not replace it.”
+- `guides/deciding-and-escalating.md`: “they permit it and the choice between permitted options is still ambiguous, `[AGENT-2]` applies: the agent takes the reversible option and flags the decision with an [escalation record](#the-escalation-record).”
+- `guides/deciding-and-escalating.md`: “`asked` or `flagged`. A `flagged` record names the option the agent took.”
+
+Origin: CHANGELOG Unreleased after 0.11.0; PR #50
+
+Note: Trap: 'records nothing beyond the commit' applies to agent-owned decisions only. This decision is constrained. A flag is an escalation, and it gets a record of the kind `flagged`.
 
 ## sys-09
 

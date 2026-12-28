@@ -13,7 +13,6 @@ A model under test MUST NOT have this directory in its context. The cases contai
 | File | Content |
 | --- | --- |
 | `cases.jsonl` | The cases, one JSON object per line. |
-| `held.jsonl` | Cases that are out of the set, each with a `held_reason`. The checker does not read it. |
 | `check-cases.mjs` | Validates `cases.jsonl` against the documents in this tree. |
 | `REVIEW.md` | A readable copy of `cases.jsonl`. Generated. Do not edit it. |
 
