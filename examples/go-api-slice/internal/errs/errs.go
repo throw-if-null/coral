@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // Category is one of the app's declared error categories. The set is closed: adding a
@@ -68,7 +68,7 @@ type body struct {
 // ErrorHandler renders every error a handler returns as {category, code, message}. The
 // root registers it as the app's one error handler, and nothing else renders.
 func ErrorHandler(log *slog.Logger) fiber.ErrorHandler {
-	return func(c *fiber.Ctx, err error) error {
+	return func(c fiber.Ctx, err error) error {
 		var e *Error
 		if !errors.As(err, &e) {
 			// Fiber raises its own errors for an unmatched route or method. No slice raised
